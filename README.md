@@ -1,4 +1,4 @@
-# berlinmod-streaming
+# berlinmod-stream
 
 Canonical shared assets for the **BerlinMOD streaming benchmark** — the single
 source of truth consumed by [MobilityFlink](https://github.com/MobilityDB/MobilityFlink),
