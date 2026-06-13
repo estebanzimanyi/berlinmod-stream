@@ -87,12 +87,24 @@ public final class BerlinMODCorpus {
         }
     }
 
+    private static volatile boolean meosReady = false;
+
+    /** Initialize MEOS once, platform-agnostically through JMEOS — exactly what
+     * the platform wirings do, so consumers need not initialize before loading.
+     * Idempotent; a platform may still initialize MEOS on its own operator
+     * threads independently. */
+    private static synchronized void ensureMeos() {
+        if (meosReady) return;
+        GeneratedFunctions.meos_initialize_error_handler((level, code, message) -> { });
+        GeneratedFunctions.meos_initialize();
+        meosReady = true;
+    }
+
     /** Real BerlinMOD instants from {@code berlinmod_instants.csv}
      * (columns {@code tripid,vehid,day,seqno,geom,t}), reprojected 3857→4326
      * through MEOS, sorted by timestamp. {@code maxRows <= 0} loads all rows. */
     public static List<BerlinMODTrip> fromInstantsCsv(String path, int maxRows) throws Exception {
-        // MEOS must be initialized on this thread by the consuming platform before
-        // calling fromInstantsCsv (Flink: MeosWiringRuntime; Kafka: its MEOS bootstrap).
+        ensureMeos();
         List<BerlinMODTrip> events = new ArrayList<>();
         try (Stream<String> lines = Files.lines(Paths.get(path))) {
             java.util.Iterator<String> it = lines.iterator();
